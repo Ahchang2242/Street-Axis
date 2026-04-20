@@ -1,0 +1,21 @@
+development:
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: root
+  password:
+  host: 127.0.0.1
+  port: 3306
+  database: hiphop_website_development
+  socket: /run/mysqld/mysqld.sock
+
+test:
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: root
+  password:
+  host: 127.0.0.1
+  port: 3306
+  database: hiphop_website_test
+  socket: /run/mysqld/mysqld.sock

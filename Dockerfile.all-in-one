@@ -1,0 +1,72 @@
+FROM ruby:3.4.5-alpine3.22
+
+ENV RAILS_ENV=development
+ENV RACK_ENV=development
+ENV REDIS_URL=redis://127.0.0.1:6379/0
+ENV SECRET_KEY_BASE=development_secret_key_base
+
+RUN apk add --no-cache \
+    build-base \
+    mysql \
+    mysql-client \
+    mariadb \
+    mariadb-client \
+    mariadb-connector-c \
+    mariadb-connector-c-dev \
+    mariadb-dev \
+    redis \
+    nginx \
+    supervisor \
+    nodejs \
+    npm \
+    tzdata \
+    bash \
+    curl \
+    procps \
+    net-tools \
+    vim \
+    linux-headers
+
+RUN mkdir -p /run/mysqld && \
+    chown mysql:mysql /run/mysqld && \
+    chmod 755 /run/mysqld && \
+    mkdir -p /etc/my.cnf.d
+
+RUN mkdir -p /var/log/supervisor && \
+    mkdir -p /var/log/nginx && \
+    mkdir -p /var/lib/redis && \
+    chown redis:redis /var/lib/redis
+
+RUN mkdir -p /run/nginx && \
+    chown nginx:nginx /run/nginx
+
+WORKDIR /app
+
+COPY Gemfile Gemfile.lock* ./
+
+RUN bundle config build.mysql2 --with-mysql-dir=/usr --with-mysql-include=/usr/include/mariadb --with-mysql-lib=/usr/lib && \
+    bundle install --jobs 4 --retry 3
+
+COPY . .
+
+COPY docker/all-in-one/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/all-in-one/nginx-alpine.conf /etc/nginx/http.d/default.conf
+COPY docker/all-in-one/entrypoint.sh /entrypoint.sh
+COPY docker/all-in-one/init-db.sql /docker-init/init-db.sql
+COPY docker/all-in-one/my.cnf /etc/my.cnf.d/my.cnf
+COPY config/database.all-in-one.yml /app/config/database.yml
+
+RUN chmod +x /entrypoint.sh
+
+RUN mkdir -p /app/storage && \
+    mkdir -p /app/tmp/pids && \
+    mkdir -p /app/tmp/cache && \
+    mkdir -p /app/log
+
+EXPOSE 80 3000
+
+VOLUME ["/var/lib/mysql", "/var/lib/redis", "/app/storage", "/app/log"]
+
+ENTRYPOINT ["/entrypoint.sh"]
+
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
