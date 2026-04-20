@@ -1,0 +1,41 @@
+services:
+  street-axis-all-in-one:
+    build:
+      context: .
+      dockerfile: Dockerfile.all-in-one
+    image: street-axis-all-in-one:latest
+    container_name: street-axis-all-in-one
+    ports:
+      - "80:80"
+      - "3000:3000"
+    environment:
+      - RAILS_ENV=development
+      - RACK_ENV=development
+      - DATABASE_URL=mysql2://root:password@127.0.0.1:3306/hiphop_website_development
+      - REDIS_URL=redis://127.0.0.1:6379/0
+      - SECRET_KEY_BASE=development_secret_key_base
+      - MYSQL_ROOT_PASSWORD=password
+    volumes:
+      - mysql_data_all_in_one:/var/lib/mysql
+      - redis_data_all_in_one:/var/lib/redis
+      - storage_data:/app/storage
+      - logs_data:/app/log
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    tty: true
+    stdin_open: true
+
+volumes:
+  mysql_data_all_in_one:
+    driver: local
+  redis_data_all_in_one:
+    driver: local
+  storage_data:
+    driver: local
+  logs_data:
+    driver: local
